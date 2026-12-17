@@ -5,7 +5,7 @@ generator client {
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
-  directUrl = env("DIRECT_URL")
+  directUrl = env("DATABASE_URL_UNPOOLED")
 }
 
 // ============================================================================
@@ -587,4 +587,28 @@ model SourcingRequest {
   @@index([tenantId, status, createdAt])
   @@index([customerPhone])
   @@map("sourcing_request")
+}
+
+model SourcingEstimatorConfig {
+  id                   String       @id @default(cuid())
+  tenantId             String       @unique @default("abd-ecom-main")
+  airRatePerKgKmf      Decimal      @default(6500) @db.Decimal(18, 2)
+  airMinFreightKmf     Decimal      @default(4500) @db.Decimal(18, 2)
+  airEstimatedDays     String       @default("7 à 12 jours")
+  seaRatePerKgKmf      Decimal      @default(2200) @db.Decimal(18, 2)
+  seaMinFreightKmf     Decimal      @default(3000) @db.Decimal(18, 2)
+  seaEstimatedDays     String       @default("35 à 50 jours")
+  ngazidjaSurchargeKmf Decimal      @default(0) @db.Decimal(18, 2)
+  anjouanSurchargeKmf  Decimal      @default(2500) @db.Decimal(18, 2)
+  moheliSurchargeKmf   Decimal      @default(3000) @db.Decimal(18, 2)
+  customsPercent       Decimal      @default(15) @db.Decimal(5, 2)
+  serviceFeePercent    Decimal      @default(10) @db.Decimal(5, 2)
+  serviceFeeMinKmf     Decimal      @default(1500) @db.Decimal(18, 2)
+  otherFixedFeeKmf     Decimal      @default(0) @db.Decimal(18, 2)
+  otherFeeLabel        String       @default("Autres frais (dossier / manutention)")
+  roundingMode         RoundingMode @default(NEAREST_100)
+  createdAt            DateTime     @default(now())
+  updatedAt            DateTime     @updatedAt
+
+  @@map("sourcing_estimator_config")
 }

@@ -26,8 +26,8 @@ npm run dev
 
 1. Importer le dépôt GitHub `mustaklebrown/ABD-ECOM` dans **Vercel**.
 2. Configurer une base **PostgreSQL** hébergée (Neon, Supabase ou Vercel Postgres) et renseigner les variables d'environnement dans **Vercel → Settings → Environment Variables** :
-   - `DATABASE_URL` (URL poolée PostgreSQL)
-   - `DIRECT_URL` (URL directe PostgreSQL pour Prisma)
+   - `DATABASE_URL` (URL poolée Neon PostgreSQL)
+   - `DATABASE_URL_UNPOOLED` (URL directe/non-poolée Neon PostgreSQL pour Prisma)
    - `BETTER_AUTH_SECRET` (chaîne aléatoire ≥ 32 caractères)
    - `BETTER_AUTH_URL` (`https://votre-domaine.vercel.app`)
    - `NEXT_PUBLIC_APP_URL` (`https://votre-domaine.vercel.app`)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_CATEGORIES, SHOWCASE_PRODUCTS, getCategoryVisual } from "@/app/(store)/page";
+import { DEFAULT_CATEGORIES, SHOWCASE_PRODUCTS, getCategoryVisual } from "@/lib/store-showcase";
 import { formatKmf } from "@/lib/currency";
 import {
   ORDER_STATUS_META,

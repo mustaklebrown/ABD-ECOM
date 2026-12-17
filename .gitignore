@@ -36,4 +36,7 @@ next-env.d.ts
 
 # neon
 .neon
+
+# prisma
+/src/generated/prisma
 .neon

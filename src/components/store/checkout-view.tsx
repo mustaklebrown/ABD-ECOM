@@ -30,7 +30,7 @@ import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle, CardFooter } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { SmartImage } from "@/components/shared/smart-image";
-import { SHOWCASE_PRODUCTS } from "@/app/(store)/page";
+import { SHOWCASE_PRODUCTS } from "@/lib/store-showcase";
 
 export function CheckoutView() {
   const router = useRouter();

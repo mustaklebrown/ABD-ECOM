@@ -1,4 +1,4 @@
-import { CurrencyCode } from "@prisma/client";
+import { CurrencyCode } from "@/generated/prisma/client";
 import { prisma, DEFAULT_TENANT_ID } from "@/lib/prisma";
 import { toDecimal } from "@/lib/currency";
 import {

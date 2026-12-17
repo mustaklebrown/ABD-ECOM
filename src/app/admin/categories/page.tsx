@@ -12,7 +12,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { SmartImage } from "@/components/shared/smart-image";
-import { getCategoryVisual } from "@/app/(store)/page";
+import { getCategoryVisual } from "@/lib/store-showcase";
 
 export const dynamic = "force-dynamic";
 

@@ -8,7 +8,7 @@ import {
   VAS_CATALOG,
   evaluateCouponDiscountKmf,
 } from "@/modules/logistics/shipping-estimator";
-import { PaymentMethod, PaymentStatus, OrderStatus } from "@prisma/client";
+import { PaymentMethod, PaymentStatus, OrderStatus } from "@/generated/prisma/client";
 
 const createOrderSchema = z.object({
   customerName: z.string().min(2, "Nom complet requis"),

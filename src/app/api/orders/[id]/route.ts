@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { OrderStatus, PaymentStatus } from "@prisma/client";
+import { OrderStatus, PaymentStatus } from "@/generated/prisma/client";
 import { z } from "zod";
 import { prisma, DEFAULT_TENANT_ID } from "@/lib/prisma";
 import { getCurrentUser, hasPermission } from "@/lib/permissions";

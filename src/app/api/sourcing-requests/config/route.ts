@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { RoundingMode } from "@prisma/client";
+import { RoundingMode } from "@/generated/prisma/client";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { prisma, DEFAULT_TENANT_ID } from "@/lib/prisma";

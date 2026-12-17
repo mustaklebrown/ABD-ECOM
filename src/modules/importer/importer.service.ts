@@ -6,7 +6,7 @@ import {
   ProductStatus,
   RoundingMode,
   type CurrencyCode,
-} from '@prisma/client';
+} from '@/generated/prisma/client';
 import { prisma, DEFAULT_TENANT_ID } from '@/lib/prisma';
 import { slugify } from '@/lib/utils';
 import { toDecimal } from '@/lib/currency';

@@ -1,7 +1,7 @@
 import React from "react";
 import Link from "next/link";
 import { ExternalLink, Package, Pencil, Search, AlertTriangle } from "lucide-react";
-import { ProductStatus } from "@prisma/client";
+import { ProductStatus } from "@/generated/prisma/client";
 import { prisma, DEFAULT_TENANT_ID } from "@/lib/prisma";
 import { formatCurrency, formatKmf } from "@/lib/currency";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";

@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { CurrencyCode, SourcingRequestStatus } from "@prisma/client";
+import { CurrencyCode, SourcingRequestStatus } from "@/generated/prisma/client";
 import Decimal from "decimal.js";
 import { z } from "zod";
 import { prisma, DEFAULT_TENANT_ID } from "@/lib/prisma";

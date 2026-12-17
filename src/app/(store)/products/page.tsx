@@ -13,7 +13,7 @@ import {
   DEFAULT_CATEGORIES,
   getCategoryVisual,
   type ProductCardData,
-} from "@/app/(store)/page";
+} from "@/lib/store-showcase";
 
 export const dynamic = "force-dynamic";
 

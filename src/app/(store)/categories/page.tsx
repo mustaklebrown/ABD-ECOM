@@ -6,7 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { SmartImage } from "@/components/shared/smart-image";
-import { DEFAULT_CATEGORIES, getCategoryVisual } from "@/app/(store)/page";
+import { DEFAULT_CATEGORIES, getCategoryVisual } from "@/lib/store-showcase";
 
 export const dynamic = "force-dynamic";
 

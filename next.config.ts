@@ -2,6 +2,7 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  serverExternalPackages: ["pg", "@prisma/adapter-pg"],
   images: {
     remotePatterns: [
       {
@@ -13,6 +14,14 @@ const nextConfig: NextConfig = {
         hostname: "**.alicdn.com",
       },
     ],
+  },
+  webpack: (config) => {
+    config.resolve.extensionAlias = {
+      ...(config.resolve.extensionAlias || {}),
+      ".js": [".ts", ".tsx", ".js", ".jsx"],
+      ".mjs": [".mjs", ".mts"],
+    };
+    return config;
   },
 };
 

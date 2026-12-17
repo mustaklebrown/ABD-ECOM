@@ -18,7 +18,7 @@ import {
 } from "@/components/store/product-purchase-panel";
 import { ProductImageGallery } from "@/components/store/product-image-gallery";
 import { PRODUCT_IMAGE_PLACEHOLDER } from "@/lib/image-url";
-import { SHOWCASE_PRODUCTS } from "@/app/(store)/page";
+import { SHOWCASE_PRODUCTS } from "@/lib/store-showcase";
 
 export const dynamic = "force-dynamic";
 

@@ -1,3 +1,6 @@
+import 'dotenv/config';
+import { Pool } from 'pg';
+import { PrismaPg } from '@prisma/adapter-pg';
 import {
   PrismaClient,
   CurrencyCode,
@@ -6,11 +9,15 @@ import {
   RoundingMode,
   ProductStatus,
   UserRole,
-} from '@prisma/client';
+} from '../src/generated/prisma/client';
 import { hashPassword } from 'better-auth/crypto';
 import Decimal from 'decimal.js';
 
-const prisma = new PrismaClient();
+const pool = new Pool({
+  connectionString: process.env.DATABASE_URL,
+});
+const adapter = new PrismaPg(pool);
+const prisma = new PrismaClient({ adapter });
 
 const DEFAULT_TENANT_ID = 'abd-ecom-main';
 
@@ -521,4 +528,5 @@ main()
   })
   .finally(async () => {
     await prisma.$disconnect();
+    await pool.end();
   });

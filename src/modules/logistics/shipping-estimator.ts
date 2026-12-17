@@ -1,8 +1,44 @@
 import Decimal from "decimal.js";
 import { applyKmfRounding, convertToKmf, toDecimal } from "@/lib/currency";
-import type { SupportedCurrency } from "@/types";
+import type { RoundingStrategy, SupportedCurrency } from "@/types";
 
 export type ShippingMethodCode = "AIR_EXPRESS" | "SEA_CARGO";
+
+export interface SourcingEstimatorSettings {
+  airRatePerKgKmf: string;
+  airMinFreightKmf: string;
+  airEstimatedDays: string;
+  seaRatePerKgKmf: string;
+  seaMinFreightKmf: string;
+  seaEstimatedDays: string;
+  ngazidjaSurchargeKmf: string;
+  anjouanSurchargeKmf: string;
+  moheliSurchargeKmf: string;
+  customsPercent: string;
+  serviceFeePercent: string;
+  serviceFeeMinKmf: string;
+  otherFixedFeeKmf: string;
+  otherFeeLabel: string;
+  roundingMode: RoundingStrategy;
+}
+
+export const DEFAULT_SOURCING_ESTIMATOR_SETTINGS: SourcingEstimatorSettings = {
+  airRatePerKgKmf: "6500",
+  airMinFreightKmf: "4500",
+  airEstimatedDays: "7 à 12 jours",
+  seaRatePerKgKmf: "2200",
+  seaMinFreightKmf: "3000",
+  seaEstimatedDays: "35 à 50 jours",
+  ngazidjaSurchargeKmf: "0",
+  anjouanSurchargeKmf: "2500",
+  moheliSurchargeKmf: "3000",
+  customsPercent: "15",
+  serviceFeePercent: "10",
+  serviceFeeMinKmf: "1500",
+  otherFixedFeeKmf: "0",
+  otherFeeLabel: "Autres frais (dossier / manutention)",
+  roundingMode: "NEAREST_100",
+};
 
 export interface VasOption {
   id: string;
@@ -53,6 +89,7 @@ export interface ChinaToComorosEstimateInput {
   shippingMethod: ShippingMethodCode;
   island: string;
   exchangeRateToKmf?: string | number;
+  config?: Partial<SourcingEstimatorSettings>;
 }
 
 export interface ChinaToComorosEstimateResult {
@@ -61,8 +98,28 @@ export interface ChinaToComorosEstimateResult {
   interIslandFeeKmf: string;
   estimatedCustomsKmf: string;
   serviceFeeKmf: string;
+  otherFixedFeeKmf: string;
+  otherFeeLabel: string;
+  customsPercent: string;
+  serviceFeePercent: string;
   estimatedTotalKmf: string;
   estimatedDays: string;
+}
+
+function resolveIslandSurchargeKmf(
+  island: string,
+  cfg: SourcingEstimatorSettings
+): Decimal {
+  if (island === "Anjouan (Ndzuwani)") {
+    return Decimal.max(0, toDecimal(cfg.anjouanSurchargeKmf));
+  }
+  if (island === "Mohéli (Mwali)") {
+    return Decimal.max(0, toDecimal(cfg.moheliSurchargeKmf));
+  }
+  if (island === "Grande Comore (Ngazidja)") {
+    return Decimal.max(0, toDecimal(cfg.ngazidjaSurchargeKmf));
+  }
+  return new Decimal(ISLAND_SHIPPING_SURCHARGE_KMF[island] ?? 0);
 }
 
 /**
@@ -71,6 +128,11 @@ export interface ChinaToComorosEstimateResult {
 export function estimateChinaToComorosShippingKmf(
   input: ChinaToComorosEstimateInput
 ): ChinaToComorosEstimateResult {
+  const cfg: SourcingEstimatorSettings = {
+    ...DEFAULT_SOURCING_ESTIMATOR_SETTINGS,
+    ...input.config,
+  };
+
   const qty = Math.max(1, Math.floor(Number(input.quantity) || 1));
   const rate =
     input.currency === "KMF"
@@ -82,26 +144,35 @@ export function estimateChinaToComorosShippingKmf(
 
   const weight = Decimal.max(new Decimal("0.1"), toDecimal(input.weightKg || 1));
   const isAir = input.shippingMethod === "AIR_EXPRESS";
-  const ratePerKg = isAir ? new Decimal(6500) : new Decimal(2200);
-  const minFreight = isAir ? new Decimal(4500) : new Decimal(3000);
+  const ratePerKg = Decimal.max(
+    0,
+    toDecimal(isAir ? cfg.airRatePerKgKmf : cfg.seaRatePerKgKmf)
+  );
+  const minFreight = Decimal.max(
+    0,
+    toDecimal(isAir ? cfg.airMinFreightKmf : cfg.seaMinFreightKmf)
+  );
   const internationalFreight = Decimal.max(minFreight, weight.times(ratePerKg));
 
-  const interIslandFee = new Decimal(
-    ISLAND_SHIPPING_SURCHARGE_KMF[input.island] ?? 0
-  );
+  const interIslandFee = resolveIslandSurchargeKmf(input.island, cfg);
 
-  // Douane estimée : 15% de la valeur marchandise
-  const estimatedCustoms = goodsCost.times("0.15");
-  // Frais de service Buying-Agent ABD-ECOM : 10% (min 1 500 KMF)
-  const serviceFee = Decimal.max(new Decimal(1500), goodsCost.times("0.10"));
+  const customsPct = Decimal.max(0, toDecimal(cfg.customsPercent));
+  const estimatedCustoms = goodsCost.times(customsPct).div(100);
+
+  const servicePct = Decimal.max(0, toDecimal(cfg.serviceFeePercent));
+  const serviceMin = Decimal.max(0, toDecimal(cfg.serviceFeeMinKmf));
+  const serviceFee = Decimal.max(serviceMin, goodsCost.times(servicePct).div(100));
+
+  const otherFixedFee = Decimal.max(0, toDecimal(cfg.otherFixedFeeKmf));
 
   const rawTotal = goodsCost
     .plus(internationalFreight)
     .plus(interIslandFee)
     .plus(estimatedCustoms)
-    .plus(serviceFee);
+    .plus(serviceFee)
+    .plus(otherFixedFee);
 
-  const roundedTotal = applyKmfRounding(rawTotal, "NEAREST_100");
+  const roundedTotal = applyKmfRounding(rawTotal, cfg.roundingMode);
 
   return {
     goodsCostKmf: goodsCost.toFixed(2),
@@ -109,8 +180,14 @@ export function estimateChinaToComorosShippingKmf(
     interIslandFeeKmf: interIslandFee.toFixed(2),
     estimatedCustomsKmf: estimatedCustoms.toFixed(2),
     serviceFeeKmf: serviceFee.toFixed(2),
+    otherFixedFeeKmf: otherFixedFee.toFixed(2),
+    otherFeeLabel: cfg.otherFeeLabel || DEFAULT_SOURCING_ESTIMATOR_SETTINGS.otherFeeLabel,
+    customsPercent: customsPct.toDecimalPlaces(2).toString(),
+    serviceFeePercent: servicePct.toDecimalPlaces(2).toString(),
     estimatedTotalKmf: roundedTotal.toFixed(2),
-    estimatedDays: isAir ? "7 à 12 jours (Fret Aérien)" : "35 à 50 jours (Fret Maritime)",
+    estimatedDays: isAir
+      ? `${cfg.airEstimatedDays} (Fret Aérien)`
+      : `${cfg.seaEstimatedDays} (Fret Maritime)`,
   };
 }
 

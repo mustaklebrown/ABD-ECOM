@@ -15,8 +15,11 @@ import {
 } from "lucide-react";
 import { formatKmf } from "@/lib/currency";
 import {
+  DEFAULT_SOURCING_ESTIMATOR_SETTINGS,
+  FALLBACK_EXCHANGE_RATES,
   estimateChinaToComorosShippingKmf,
   type ShippingMethodCode,
+  type SourcingEstimatorSettings,
 } from "@/modules/logistics/shipping-estimator";
 import { STORE_WHATSAPP_DIGITS } from "@/lib/store-contact";
 import { Button } from "@/components/ui/button";
@@ -32,7 +35,16 @@ import {
 } from "@/components/ui/card";
 import type { SupportedCurrency } from "@/types";
 
-export function SourcingRequestWorkspace() {
+export function SourcingRequestWorkspace({
+  estimatorConfig,
+  exchangeRates,
+}: {
+  estimatorConfig?: SourcingEstimatorSettings;
+  exchangeRates?: Record<SupportedCurrency, string>;
+} = {}) {
+  const cfg = estimatorConfig || DEFAULT_SOURCING_ESTIMATOR_SETTINGS;
+  const rates = exchangeRates || FALLBACK_EXCHANGE_RATES;
+
   const [sourceUrl, setSourceUrl] = useState("");
   const [productName, setProductName] = useState("");
   const [quantity, setQuantity] = useState(1);
@@ -65,8 +77,19 @@ export function SourcingRequestWorkspace() {
         weightKg: estimatedWeightKg || "1",
         shippingMethod,
         island,
+        exchangeRateToKmf: rates[currency],
+        config: cfg,
       }),
-    [estimatedUnitPrice, currency, quantity, estimatedWeightKg, shippingMethod, island]
+    [
+      estimatedUnitPrice,
+      currency,
+      quantity,
+      estimatedWeightKg,
+      shippingMethod,
+      island,
+      rates,
+      cfg,
+    ]
   );
 
   async function handleSubmit(e: React.FormEvent) {
@@ -319,7 +342,7 @@ export function SourcingRequestWorkspace() {
                         Fret Aérien Express
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">
-                        7 à 12 jours • 6 500 KMF / kg
+                        {cfg.airEstimatedDays} • {formatKmf(cfg.airRatePerKgKmf)} / kg
                       </p>
                     </button>
 
@@ -337,7 +360,7 @@ export function SourcingRequestWorkspace() {
                         Fret Maritime Économique
                       </div>
                       <p className="text-[11px] text-slate-500 mt-1">
-                        35 à 50 jours • 2 200 KMF / kg
+                        {cfg.seaEstimatedDays} • {formatKmf(cfg.seaRatePerKgKmf)} / kg
                       </p>
                     </button>
                   </div>
@@ -454,17 +477,25 @@ export function SourcingRequestWorkspace() {
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Douane &amp; taxes estimées (15 %)</span>
+                    <span>Douane &amp; taxes estimées ({liveEstimate.customsPercent} %)</span>
                     <span className="font-mono font-semibold text-slate-900">
                       {formatKmf(liveEstimate.estimatedCustomsKmf)}
                     </span>
                   </div>
                   <div className="flex justify-between text-slate-600">
-                    <span>Service Agent d&apos;Achat ABD-ECOM</span>
+                    <span>Service Agent d&apos;Achat ({liveEstimate.serviceFeePercent} %)</span>
                     <span className="font-mono font-semibold text-slate-900">
                       {formatKmf(liveEstimate.serviceFeeKmf)}
                     </span>
                   </div>
+                  {Number(liveEstimate.otherFixedFeeKmf) > 0 && (
+                    <div className="flex justify-between text-slate-600">
+                      <span>{liveEstimate.otherFeeLabel}</span>
+                      <span className="font-mono font-semibold text-slate-900">
+                        {formatKmf(liveEstimate.otherFixedFeeKmf)}
+                      </span>
+                    </div>
+                  )}
 
                   <div className="border-t border-slate-200 pt-3 flex items-baseline justify-between">
                     <div>

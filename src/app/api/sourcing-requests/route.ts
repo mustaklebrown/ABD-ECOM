@@ -10,6 +10,10 @@ import {
   estimateChinaToComorosShippingKmf,
   type ShippingMethodCode,
 } from "@/modules/logistics/shipping-estimator";
+import {
+  getActiveExchangeRatesMap,
+  getSourcingEstimatorSettings,
+} from "@/modules/logistics/sourcing-config.server";
 import type { SupportedCurrency } from "@/types";
 
 const createRequestSchema = z.object({
@@ -85,6 +89,11 @@ export async function POST(request: Request) {
       ? "ALIEXPRESS"
       : "ALIBABA";
 
+    const [estimatorConfig, exchangeRates] = await Promise.all([
+      getSourcingEstimatorSettings(DEFAULT_TENANT_ID),
+      getActiveExchangeRatesMap(DEFAULT_TENANT_ID),
+    ]);
+
     const estimate = estimateChinaToComorosShippingKmf({
       unitPrice: d.estimatedUnitPrice,
       currency: d.currency as SupportedCurrency,
@@ -92,6 +101,8 @@ export async function POST(request: Request) {
       weightKg: d.estimatedWeightKg,
       shippingMethod: d.shippingMethod as ShippingMethodCode,
       island: d.island,
+      exchangeRateToKmf: exchangeRates[d.currency as SupportedCurrency],
+      config: estimatorConfig,
     });
 
     const requestNumber = `SR-${Date.now().toString().slice(-6)}-${Math.floor(

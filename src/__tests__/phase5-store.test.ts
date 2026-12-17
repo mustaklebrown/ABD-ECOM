@@ -146,4 +146,44 @@ describe("ABD-ECOM Phase 5 — Boutique, Catégories et Images", () => {
     );
     expect(minOrderFail.valid).toBe(false);
   });
+
+  it("applique la configuration personnalisée du fret, îles, douane, autres frais et arrondi KMF", () => {
+    const custom = estimateChinaToComorosShippingKmf({
+      unitPrice: "20",
+      currency: "USD",
+      quantity: 1,
+      weightKg: 2,
+      shippingMethod: "AIR_EXPRESS",
+      island: "Anjouan (Ndzuwani)",
+      config: {
+        airRatePerKgKmf: "8000",
+        airMinFreightKmf: "5000",
+        airEstimatedDays: "5 à 8 jours",
+        anjouanSurchargeKmf: "3500",
+        customsPercent: "20",
+        serviceFeePercent: "12",
+        serviceFeeMinKmf: "2000",
+        otherFixedFeeKmf: "1250",
+        otherFeeLabel: "Frais dossier douane",
+        roundingMode: "NEAREST_500",
+      },
+    });
+
+    // Marchandise: 20 * 455 = 9 100
+    // Fret aérien: 2 * 8 000 = 16 000
+    // Île Anjouan: 3 500
+    // Douane 20%: 1 820
+    // Service Agent max(2 000, 9 100 * 12% = 1 092) = 2 000
+    // Autres frais: 1 250
+    // Total brut: 33 670 -> NEAREST_500 = 34 000
+    expect(custom.goodsCostKmf).toBe("9100.00");
+    expect(custom.internationalFreightKmf).toBe("16000.00");
+    expect(custom.interIslandFeeKmf).toBe("3500.00");
+    expect(custom.estimatedCustomsKmf).toBe("1820.00");
+    expect(custom.serviceFeeKmf).toBe("2000.00");
+    expect(custom.otherFixedFeeKmf).toBe("1250.00");
+    expect(custom.otherFeeLabel).toBe("Frais dossier douane");
+    expect(custom.estimatedTotalKmf).toBe("34000.00");
+    expect(custom.estimatedDays).toBe("5 à 8 jours (Fret Aérien)");
+  });
 });

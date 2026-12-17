@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 600" fill="none">
+  <rect width="600" height="600" fill="#F8FAFC"/>
+  <rect x="40" y="40" width="520" height="520" rx="32" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="2" stroke-dasharray="10 10"/>
+  <circle cx="300" cy="255" r="68" fill="#FFF7ED"/>
+  <path d="M268 272L289 251C293 247 299 247 303 251L322 270L334 258C338 254 344 254 348 258L360 270" stroke="#F97316" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <rect x="256" y="216" width="88" height="76" rx="14" stroke="#0F172A" stroke-width="5"/>
+  <circle cx="282" cy="238" r="7" fill="#F97316"/>
+  <text x="300" y="370" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="22" font-weight="700" fill="#0F172A">ABD-ECOM Store</text>
+  <text x="300" y="400" text-anchor="middle" font-family="system-ui, -apple-system, sans-serif" font-size="14" fill="#64748B">Visuel produit en cours de préparation</text>
+</svg>

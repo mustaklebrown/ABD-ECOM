@@ -1,0 +1,67 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 215 35% 98%;
+    --foreground: 225 77% 8%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 225 77% 8%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 225 77% 8%;
+
+    /* Bleu Nuit Cosmique ABD-ECOM (#050D26) */
+    --primary: 225 77% 8%;
+    --primary-foreground: 210 40% 98%;
+
+    --secondary: 216 32% 95%;
+    --secondary-foreground: 225 77% 12%;
+
+    --muted: 216 32% 95%;
+    --muted-foreground: 218 18% 45%;
+
+    /* Orange Doré ABD-ECOM (#FF7A00) */
+    --accent: 29 100% 50%;
+    --accent-foreground: 0 0% 100%;
+
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 210 40% 98%;
+
+    --border: 216 26% 90%;
+    --input: 216 26% 90%;
+    --ring: 29 100% 50%;
+
+    --radius: 0.85rem;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    @apply bg-background text-foreground antialiased selection:bg-[#FF7A00]/20 selection:text-[#050D26];
+  }
+}
+
+@layer utilities {
+  .bg-brand-cosmic {
+    background: radial-gradient(
+      circle at 20% 20%,
+      #0f2354 0%,
+      #071436 45%,
+      #040b24 100%
+    );
+  }
+  .bg-brand-gradient {
+    background: linear-gradient(135deg, #ff6b00 0%, #ff8c00 55%, #ffb703 100%);
+  }
+  .text-brand-gradient {
+    background: linear-gradient(90deg, #ff7a00 0%, #ff9e1b 55%, #ffd166 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+}

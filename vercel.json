@@ -1,0 +1,14 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "nextjs",
+  "buildCommand": "npm run build",
+  "installCommand": "npm install",
+  "functions": {
+    "src/app/api/imports/route.ts": {
+      "maxDuration": 30
+    },
+    "src/app/api/uploads/route.ts": {
+      "maxDuration": 30
+    }
+  }
+}

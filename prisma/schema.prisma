@@ -1,0 +1,590 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// ============================================================================
+// ENUMS
+// ============================================================================
+
+enum UserRole {
+  ADMIN
+  STAFF
+  CUSTOMER
+}
+
+enum CurrencyCode {
+  KMF
+  USD
+  EUR
+  CNY
+}
+
+enum ImportJobStatus {
+  PENDING
+  PROCESSING
+  COMPLETED
+  FAILED
+  NEEDS_MANUAL_INPUT
+}
+
+enum ImportMethod {
+  OFFICIAL_API
+  AUTHORIZED_EXTRACTOR
+  MANUAL
+}
+
+enum ProductStatus {
+  DRAFT
+  REVIEW
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PricingStrategy {
+  PERCENTAGE
+  FIXED_AMOUNT
+  CATEGORY
+}
+
+enum PricingRuleScope {
+  GLOBAL
+  CATEGORY
+  PRODUCT
+}
+
+enum RoundingMode {
+  NONE
+  NEAREST_100
+  NEAREST_500
+}
+
+enum OrderStatus {
+  PENDING
+  CONFIRMED
+  PROCESSING
+  SHIPPED
+  DELIVERED
+  CANCELLED
+  RETURNED
+}
+
+enum PaymentMethod {
+  CASH_ON_DELIVERY
+  MVOLA
+  HURI_MONEY
+  HOLO
+  BANK_TRANSFER
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+// ============================================================================
+// AUTHENTICATION MODELS (Better Auth + RBAC + Multi-tenant ready)
+// ============================================================================
+
+model User {
+  id            String    @id @default(cuid())
+  tenantId      String    @default("abd-ecom-main")
+  name          String
+  email         String    @unique
+  emailVerified Boolean   @default(false)
+  image         String?
+  phone         String?
+  role          UserRole  @default(CUSTOMER)
+  isActive      Boolean   @default(true)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  importJobs    ImportJob[]
+  orders        Order[]
+
+  @@index([tenantId, role])
+  @@index([email])
+  @@map("user")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  ipAddress String?
+  userAgent String?
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id @default(cuid())
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id @default(cuid())
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime? @default(now())
+  updatedAt  DateTime? @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+// ============================================================================
+// SUPPLIERS & CATEGORIES
+// ============================================================================
+
+model Supplier {
+  id         String   @id @default(cuid())
+  tenantId   String   @default("abd-ecom-main")
+  name       String
+  country    String   @default("Chine")
+  platform   String   @default("Alibaba")
+  url        String?
+  email      String?
+  phone      String?
+  notes      String?  @db.Text
+  rating     Decimal? @db.Decimal(3, 2)
+  isVerified Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  products   Product[]
+  importJobs ImportJob[]
+
+  @@index([tenantId, name])
+  @@map("supplier")
+}
+
+model Category {
+  id                   String        @id @default(cuid())
+  tenantId             String        @default("abd-ecom-main")
+  name                 String
+  slug                 String
+  description          String?       @db.Text
+  imageUrl             String?
+  defaultMarginPercent Decimal       @default(35.00) @db.Decimal(6, 2)
+  isActive             Boolean       @default(true)
+  parentId             String?
+  parent               Category?     @relation("CategoryHierarchy", fields: [parentId], references: [id], onDelete: SetNull)
+  children             Category[]    @relation("CategoryHierarchy")
+  createdAt            DateTime      @default(now())
+  updatedAt            DateTime      @updatedAt
+
+  products             Product[]
+  pricingRules         PricingRule[]
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, isActive])
+  @@map("category")
+}
+
+// ============================================================================
+// ALIBABA IMPORTER JOBS
+// ============================================================================
+
+model ImportJob {
+  id            String          @id @default(cuid())
+  tenantId      String          @default("abd-ecom-main")
+  sourceUrl     String          @db.Text
+  platform      String          @default("ALIBABA")
+  method        ImportMethod    @default(AUTHORIZED_EXTRACTOR)
+  status        ImportJobStatus @default(PENDING)
+  extractedData Json?
+  errorMessage  String?         @db.Text
+  supplierId    String?
+  supplier      Supplier?       @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  productId     String?         @unique
+  product       Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  createdById   String?
+  createdBy     User?           @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  startedAt     DateTime?
+  completedAt   DateTime?
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+
+  @@index([tenantId, status, createdAt])
+  @@map("import_job")
+}
+
+// ============================================================================
+// CATALOG & PRODUCTS
+// ============================================================================
+
+model Product {
+  id                  String            @id @default(cuid())
+  tenantId            String            @default("abd-ecom-main")
+  name                String
+  slug                String
+  sku                 String?
+  shortDescription    String?           @db.Text
+  description         String?           @db.Text
+  status              ProductStatus     @default(DRAFT)
+  sourceUrl           String?           @db.Text
+  sourcePlatform      String            @default("ALIBABA")
+  moq                 Int               @default(1)
+
+  // Coûts fournisseurs & logistiques (Decimal haute précision)
+  supplierPrice       Decimal           @default(0) @db.Decimal(18, 4)
+  supplierCurrency    CurrencyCode      @default(USD)
+  exchangeRateUsed    Decimal           @default(1) @db.Decimal(18, 6)
+  supplierCostKmf     Decimal           @default(0) @db.Decimal(18, 2)
+  shippingCostKmf     Decimal           @default(0) @db.Decimal(18, 2)
+  customsDutyKmf      Decimal           @default(0) @db.Decimal(18, 2)
+  otherFeesKmf        Decimal           @default(0) @db.Decimal(18, 2)
+  totalLandedCostKmf  Decimal           @default(0) @db.Decimal(18, 2)
+
+  // Tarification et marges en Franc Comorien (KMF)
+  sellingPriceKmf     Decimal           @default(0) @db.Decimal(18, 2)
+  promoPriceKmf       Decimal?          @db.Decimal(18, 2)
+  isPromoActive       Boolean           @default(false)
+  grossMarginKmf      Decimal           @default(0) @db.Decimal(18, 2)
+  grossMarginPercent  Decimal           @default(0) @db.Decimal(7, 2)
+  roundingMode        RoundingMode      @default(NEAREST_100)
+
+  // Stocks & visibilité
+  stockQuantity       Int               @default(0)
+  lowStockAlert       Int               @default(5)
+  isFeatured          Boolean           @default(false)
+  publishedAt         DateTime?
+
+  categoryId          String?
+  category            Category?         @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  supplierId          String?
+  supplier            Supplier?         @relation(fields: [supplierId], references: [id], onDelete: SetNull)
+  importJob           ImportJob?
+
+  images              ProductImage[]
+  variants            ProductVariant[]
+  pricingRules        PricingRule[]
+  pricingSnapshots    PricingSnapshot[]
+  orderItems          OrderItem[]
+
+  createdAt           DateTime          @default(now())
+  updatedAt           DateTime          @updatedAt
+
+  @@unique([tenantId, slug])
+  @@index([tenantId, status])
+  @@index([tenantId, categoryId])
+  @@index([tenantId, supplierId])
+  @@map("product")
+}
+
+model ProductImage {
+  id                 String   @id @default(cuid())
+  productId          String
+  product            Product  @relation(fields: [productId], references: [id], onDelete: Cascade)
+  url                String   @db.Text
+  cloudinaryPublicId String?
+  altText            String?
+  position           Int      @default(0)
+  isPrimary          Boolean  @default(false)
+  createdAt          DateTime @default(now())
+
+  @@index([productId, position])
+  @@map("product_image")
+}
+
+model ProductVariant {
+  id                String      @id @default(cuid())
+  productId         String
+  product           Product     @relation(fields: [productId], references: [id], onDelete: Cascade)
+  name              String
+  sku               String?
+  color             String?
+  size              String?
+  attributes        Json?
+  supplierPrice     Decimal?    @db.Decimal(18, 4)
+  additionalCostKmf Decimal     @default(0) @db.Decimal(18, 2)
+  priceOverrideKmf  Decimal?    @db.Decimal(18, 2)
+  stockQuantity     Int         @default(0)
+  imageUrl          String?     @db.Text
+  isActive          Boolean     @default(true)
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+
+  orderItems        OrderItem[]
+
+  @@index([productId])
+  @@map("product_variant")
+}
+
+// ============================================================================
+// PRICING ENGINE & CURRENCY EXCHANGE RATES
+// ============================================================================
+
+model PricingRule {
+  id                    String           @id @default(cuid())
+  tenantId              String           @default("abd-ecom-main")
+  name                  String
+  scope                 PricingRuleScope @default(GLOBAL)
+  strategy              PricingStrategy  @default(PERCENTAGE)
+  marginValue           Decimal          @db.Decimal(18, 2)
+  roundingMode          RoundingMode     @default(NEAREST_100)
+  defaultShippingKmf    Decimal          @default(0) @db.Decimal(18, 2)
+  defaultCustomsPercent Decimal          @default(0) @db.Decimal(6, 2)
+  defaultOtherFeesKmf   Decimal          @default(0) @db.Decimal(18, 2)
+  priority              Int              @default(1)
+  isActive              Boolean          @default(true)
+
+  categoryId            String?
+  category              Category?        @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  productId             String?
+  product               Product?         @relation(fields: [productId], references: [id], onDelete: Cascade)
+
+  createdAt             DateTime         @default(now())
+  updatedAt             DateTime         @updatedAt
+
+  @@index([tenantId, scope, isActive])
+  @@index([categoryId])
+  @@index([productId])
+  @@map("pricing_rule")
+}
+
+model PricingSnapshot {
+  id                   String           @id @default(cuid())
+  tenantId             String           @default("abd-ecom-main")
+  productId            String
+  product              Product          @relation(fields: [productId], references: [id], onDelete: Cascade)
+  supplierPrice        Decimal          @db.Decimal(18, 4)
+  supplierCurrency     CurrencyCode
+  exchangeRate         Decimal          @db.Decimal(18, 6)
+  shippingCostKmf      Decimal          @db.Decimal(18, 2)
+  customsDutyKmf       Decimal          @db.Decimal(18, 2)
+  otherFeesKmf         Decimal          @db.Decimal(18, 2)
+  totalCostKmf         Decimal          @db.Decimal(18, 2)
+  strategyUsed         PricingStrategy
+  ruleScopeUsed        PricingRuleScope
+  marginValueUsed      Decimal          @db.Decimal(18, 2)
+  roundingModeUsed     RoundingMode
+  calculatedPriceKmf   Decimal          @db.Decimal(18, 2)
+  finalSellingPriceKmf Decimal          @db.Decimal(18, 2)
+  grossMarginKmf       Decimal          @db.Decimal(18, 2)
+  grossMarginPercent   Decimal          @db.Decimal(7, 2)
+  note                 String?
+  createdById          String?
+  createdAt            DateTime         @default(now())
+
+  @@index([productId, createdAt])
+  @@index([tenantId, createdAt])
+  @@map("pricing_snapshot")
+}
+
+model ExchangeRate {
+  id             String       @id @default(cuid())
+  tenantId       String       @default("abd-ecom-main")
+  baseCurrency   CurrencyCode
+  targetCurrency CurrencyCode @default(KMF)
+  rate           Decimal      @db.Decimal(18, 6)
+  effectiveFrom  DateTime     @default(now())
+  effectiveTo    DateTime?
+  isActive       Boolean      @default(true)
+  source         String       @default("MANUAL")
+  notes          String?
+  createdById    String?
+  createdAt      DateTime     @default(now())
+
+  @@index([tenantId, baseCurrency, targetCurrency, isActive])
+  @@index([effectiveFrom])
+  @@map("exchange_rate")
+}
+
+// ============================================================================
+// ORDERS & CHECKOUT (Immutable financial snapshots per order)
+// ============================================================================
+
+model Order {
+  id                  String        @id @default(cuid())
+  tenantId            String        @default("abd-ecom-main")
+  orderNumber         String
+  userId              String?
+  user                User?         @relation(fields: [userId], references: [id], onDelete: SetNull)
+
+  // Coordonnées client (Union des Comores)
+  customerName        String
+  customerEmail       String?
+  customerPhone       String
+  island              String        @default("Grande Comore (Ngazidja)")
+  city                String
+  deliveryAddress     String        @db.Text
+  deliveryNotes       String?       @db.Text
+
+  // Montants figés à la commande en KMF (ne jamais modifier rétroactivement)
+  subtotalKmf         Decimal       @db.Decimal(18, 2)
+  shippingFeeKmf      Decimal       @default(0) @db.Decimal(18, 2)
+  discountKmf         Decimal       @default(0) @db.Decimal(18, 2)
+  totalAmountKmf      Decimal       @db.Decimal(18, 2)
+  totalCostKmf        Decimal       @default(0) @db.Decimal(18, 2)
+  totalGrossMarginKmf Decimal       @default(0) @db.Decimal(18, 2)
+
+  paymentMethod       PaymentMethod @default(CASH_ON_DELIVERY)
+  paymentStatus       PaymentStatus @default(PENDING)
+  status              OrderStatus   @default(PENDING)
+  statusHistory       Json?
+
+  items               OrderItem[]
+
+  confirmedAt         DateTime?
+  shippedAt           DateTime?
+  deliveredAt         DateTime?
+  cancelledAt         DateTime?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  @@unique([tenantId, orderNumber])
+  @@index([tenantId, status, createdAt])
+  @@index([customerPhone])
+  @@map("order")
+}
+
+model OrderItem {
+  id                  String          @id @default(cuid())
+  orderId             String
+  order               Order           @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId           String?
+  product             Product?        @relation(fields: [productId], references: [id], onDelete: SetNull)
+  variantId           String?
+  variant             ProductVariant? @relation(fields: [variantId], references: [id], onDelete: SetNull)
+
+  // Snapshots immuables au moment de la commande
+  productNameSnapshot String
+  variantNameSnapshot String?
+  skuSnapshot         String?
+  quantity            Int
+  unitPriceKmf        Decimal         @db.Decimal(18, 2)
+  unitCostKmf         Decimal         @default(0) @db.Decimal(18, 2)
+  totalPriceKmf       Decimal         @db.Decimal(18, 2)
+  grossMarginKmf      Decimal         @default(0) @db.Decimal(18, 2)
+
+  createdAt           DateTime        @default(now())
+
+  @@index([orderId])
+  @@index([productId])
+  @@map("order_item")
+}
+
+// ============================================================================
+// SECURITY AUDIT LOG
+// ============================================================================
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  tenantId   String   @default("abd-ecom-main")
+  actorId    String?
+  actorEmail String?
+  action     String
+  entityType String
+  entityId   String?
+  metadata   Json?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+
+  @@index([tenantId, createdAt])
+  @@index([entityType, entityId])
+  @@map("audit_log")
+}
+
+// ============================================================================
+// COUPONS & PROMOTIONAL CAMPAIGNS (Inspired by HIOBuy Marketing Operations)
+// ============================================================================
+
+enum CouponDiscountType {
+  PERCENTAGE
+  FIXED_KMF
+}
+
+model Coupon {
+  id              String             @id @default(cuid())
+  tenantId        String             @default("abd-ecom-main")
+  code            String
+  description     String?
+  discountType    CouponDiscountType @default(PERCENTAGE)
+  discountValue   Decimal            @db.Decimal(18, 2)
+  minOrderKmf     Decimal            @default(0) @db.Decimal(18, 2)
+  maxUses         Int?
+  usedCount       Int                @default(0)
+  isActive        Boolean            @default(true)
+  expiresAt       DateTime?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  @@unique([tenantId, code])
+  @@index([tenantId, isActive])
+  @@map("coupon")
+}
+
+// ============================================================================
+// CLIENT BUYING-AGENT SOURCING REQUESTS (China -> Comoros On-Demand)
+// ============================================================================
+
+enum SourcingRequestStatus {
+  PENDING
+  QUOTED
+  APPROVED
+  ORDERED
+  REJECTED
+}
+
+model SourcingRequest {
+  id                  String                @id @default(cuid())
+  tenantId            String                @default("abd-ecom-main")
+  requestNumber       String
+  sourceUrl           String                @db.Text
+  platform            String                @default("ALIBABA")
+  productName         String
+  quantity            Int                   @default(1)
+  variantNotes        String?               @db.Text
+  estimatedUnitPrice  Decimal?              @db.Decimal(18, 4)
+  currency            CurrencyCode          @default(USD)
+  shippingMethod      String                @default("AIR_EXPRESS")
+  estimatedWeightKg   Decimal               @default(1) @db.Decimal(8, 2)
+  estimatedTotalKmf   Decimal               @default(0) @db.Decimal(18, 2)
+  quotedPriceKmf      Decimal?              @db.Decimal(18, 2)
+  customerName        String
+  customerPhone       String
+  island              String                @default("Grande Comore (Ngazidja)")
+  city                String
+  customerNotes       String?               @db.Text
+  adminNotes          String?               @db.Text
+  status              SourcingRequestStatus @default(PENDING)
+  createdAt           DateTime              @default(now())
+  updatedAt           DateTime              @updatedAt
+
+  @@unique([tenantId, requestNumber])
+  @@index([tenantId, status, createdAt])
+  @@index([customerPhone])
+  @@map("sourcing_request")
+}

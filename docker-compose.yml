@@ -1,0 +1,21 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: abd-ecom-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: abd_ecom_user
+      POSTGRES_PASSWORD: abd_ecom_password_2026
+      POSTGRES_DB: abd_ecom
+    ports:
+      - "5440:5432"
+    volumes:
+      - abd_ecom_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U abd_ecom_user -d abd_ecom"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  abd_ecom_pgdata:
